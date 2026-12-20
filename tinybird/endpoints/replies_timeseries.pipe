@@ -1,0 +1,125 @@
+DESCRIPTION >
+	Timeseries data for AI-generated social media replies
+
+TOKEN "readonly_replies_timeseries_endpoint" READ
+
+NODE month_intervals
+SQL >
+
+    %
+    WITH
+        toStartOfMonth(
+            toDateTime64({{ DateTime64(start, '2024-12-01 00:00:00.000') }}, 3),
+            {{ String(timezone, 'UTC') }}
+        ) AS start,
+        toStartOfMonth(
+            toDateTime64({{ DateTime64(end, '2025-01-31 00:00:00.000') }}, 3),
+            {{ String(timezone, 'UTC') }}
+        ) AS end,
+        dateDiff('month', start, end) + 1 AS months_diff
+    SELECT
+        arrayJoin(
+            arrayMap(
+                x -> toDateTime64(start + toIntervalMonth(x), 3, {{ String(timezone, 'UTC') }}),
+                range(0, months_diff)
+            )
+        ) as interval
+
+
+
+NODE day_intervals
+SQL >
+
+    %
+    WITH
+        toStartOfDay(
+            toDateTime64({{ DateTime64(start, '2024-12-01 00:00:00.000') }}, 3),
+            {{ String(timezone, 'UTC') }}
+        ) AS start,
+        toStartOfDay(
+            toDateTime64({{ DateTime64(end, '2024-12-31 00:00:00.000') }}, 3),
+            {{ String(timezone, 'UTC') }}
+        ) AS end
+    SELECT
+        arrayJoin(
+            arrayMap(
+                x -> toDateTime64(toStartOfDay(toDateTime64(x, 3), {{ String(timezone, 'UTC') }}), 3),
+                range(toUInt32(start + 86400), toUInt32(end + 86400), 86400)
+            )
+        ) as interval
+
+
+
+NODE hour_intervals
+SQL >
+
+    %
+    WITH
+        toStartOfHour(
+            toDateTime64({{ DateTime64(start, '2024-12-01 00:00:00.000') }}, 3),
+            {{ String(timezone, 'UTC') }}
+        ) AS start,
+        toStartOfHour(
+            toDateTime64({{ DateTime64(end, '2024-12-31 00:00:00.000') }}, 3),
+            {{ String(timezone, 'UTC') }}
+        ) AS end
+    SELECT
+        arrayJoin(
+            arrayMap(
+                x -> toDateTime64(x, 3),
+                range(toUInt32(start + 3600), toUInt32(end + 3600), 3600)
+            )
+        ) as interval
+
+
+
+NODE timeseries_replies_data
+SQL >
+
+    %
+    SELECT
+        {% if granularity == "hour" %} toStartOfHour(timestamp, {{ String(timezone, 'UTC') }})
+        {% elif granularity == "month" %}
+            toDateTime64(
+                toStartOfMonth(timestamp, {{ String(timezone, 'UTC') }}),
+                3,
+                {{ String(timezone, 'UTC') }}
+            )
+        {% else %} toDateTime64(toStartOfDay(timestamp, {{ String(timezone, 'UTC') }}), 3)
+        {% end %} AS interval,
+        uniq(*) as replies,
+        uniqExact(post_id) as unique_posts,
+        uniqExact(user_id) as unique_users,
+        groupUniqArray(platform) as platforms,
+        groupUniqArray(keyword_matched) as keywords_matched
+    FROM agent69_reply_events
+    WHERE true
+        {% if defined(workspaceId) %} AND workspace_id = {{ String(workspaceId) }} {% end %}
+        {% if defined(projectId) %} AND project_id = {{ String(projectId) }} {% end %}
+        {% if defined(platform) %} AND platform = {{ String(platform) }} {% end %}
+        AND timestamp >= {{ DateTime(start, '2024-12-01 00:00:00') }}
+        AND timestamp < {{ DateTime(end, '2024-12-31 00:00:00') }}
+    GROUP BY interval
+    ORDER BY interval
+
+
+
+NODE endpoint
+SQL >
+
+    %
+    SELECT 
+        formatDateTime(interval, '%FT%T.000%z') as start,
+        replies,
+        unique_posts,
+        unique_users,
+        platforms,
+keywords_matched
+    FROM
+        {% if granularity == "hour" %} hour_intervals
+        {% elif granularity == "month" %} month_intervals
+        {% else %} day_intervals
+        {% end %}
+    LEFT JOIN timeseries_replies_data USING interval
+
+

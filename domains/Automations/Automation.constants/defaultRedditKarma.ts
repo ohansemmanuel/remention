@@ -1,0 +1,1 @@
+export const DEFAULT_REDDIT_KARMA_GOAL = 501;

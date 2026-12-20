@@ -1,0 +1,15 @@
+DESCRIPTION >
+    Stores events for AI-generated replies to social media posts. Used for analytics and time-series visualization.
+
+SCHEMA >
+    `timestamp` DateTime64(3) `json:$.timestamp`,
+    `workspace_id` String `json:$.workspace_id`,
+    `project_id` String `json:$.project_id`,
+    `user_id` String `json:$.user_id`,
+    `platform` LowCardinality(String) `json:$.platform`,
+    `post_id` String `json:$.post_id`,
+    `keyword_matched` String `json:$.keyword_matched`
+
+ENGINE "MergeTree"
+ENGINE_PARTITION_KEY "toYYYYMM(timestamp)"
+ENGINE_SORTING_KEY "workspace_id, project_id, timestamp"

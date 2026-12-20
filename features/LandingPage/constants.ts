@@ -1,0 +1,1 @@
+export const LANDING_PAGE_HEADER_HEIGHT = 70;

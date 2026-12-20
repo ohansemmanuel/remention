@@ -1,0 +1,11 @@
+rules_version = '2';
+
+// The app does not use Firebase Storage, so all client access is denied.
+// (The Admin SDK bypasses these rules.)
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

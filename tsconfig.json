@@ -1,0 +1,50 @@
+{
+  "compilerOptions": {
+    "target": "es5",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "downlevelIteration": true,
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "forceConsistentCasingInFileNames": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "preserve",
+    "incremental": true,
+    "baseUrl": ".",
+    "paths": {
+      "@app/utils/*": ["utils/*"],
+      "@app/utils": ["utils"],
+      "@app/ui-lib/*": ["ui-lib/*"],
+      "@app/ui-lib": ["ui-lib"],
+      "@app/server/*": ["server/*"],
+      "@app/server": ["server"],
+      "@app/constants": ["constants"],
+      "@app/constants/*": ["constants/*"],
+      "@app/components/*": ["components/*"],
+      "@app/theme/*": ["theme/*"],
+      "@app/theme": ["theme"],
+      "@app/domains/*": ["domains/*"],
+      "@app/domains": ["domains"],
+      "@app/middleware/*": ["middleware/*"],
+      "@app/middleware": ["middleware"],
+      "@app/workflows/*": ["workflows/*"],
+      "@app/workflows": ["workflows"],
+      "@app/types/*": ["types/*"],
+      "@app/types": ["types"],
+      "@app/prompts/*": ["prompts/*"],
+      "@app/prompts": ["prompts"]
+    },
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ]
+  },
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
+  "exclude": ["node_modules"]
+}

@@ -1,0 +1,61 @@
+/**
+ * CookieYes consent revisit button
+ * Hidden by default, shown only on specific pages via body class
+ */
+html body div.cky-btn-revisit-wrapper[data-cky-tag='revisit-consent'] {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+html body.show-cookieyes-revisit div.cky-btn-revisit-wrapper[data-cky-tag='revisit-consent'] {
+  visibility: visible !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+/**
+ * Cross-browser scrollbar styling
+ * Supports: Chrome, Safari, Edge (WebKit), Firefox, and legacy browsers
+ */
+.modern-scrollbar {
+  /* Firefox */
+  scrollbar-width: thin;
+  scrollbar-color: #373a40 #1a1b1e;
+
+  /* iOS momentum scrolling */
+  -webkit-overflow-scrolling: touch;
+
+  /* IE and Edge Legacy (mostly deprecated but adds compatibility) */
+  -ms-overflow-style: -ms-autohiding-scrollbar;
+}
+
+/* WebKit browsers (Chrome, Safari, Edge, Opera) */
+.modern-scrollbar::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.modern-scrollbar::-webkit-scrollbar-track {
+  background: #1a1b1e;
+  border-radius: 4px;
+}
+
+.modern-scrollbar::-webkit-scrollbar-thumb {
+  background: #373a40;
+  border-radius: 4px;
+  border: 2px solid #1a1b1e;
+}
+
+.modern-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #4a4d52;
+}
+
+.modern-scrollbar::-webkit-scrollbar-thumb:active {
+  background: #5c5f66;
+}
+
+/* Hide scrollbar corner (where horizontal and vertical scrollbars meet) */
+.modern-scrollbar::-webkit-scrollbar-corner {
+  background: #1a1b1e;
+}

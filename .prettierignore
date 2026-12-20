@@ -1,0 +1,18 @@
+# Generated / vendored
+node_modules
+.next
+.swc
+coverage
+out
+build
+package-lock.json
+*.tsbuildinfo
+.firebase-emulator-data
+.vercel
+
+# Local tooling
+.abide
+.claude
+.conductor
+.coldtea
+.cursor
