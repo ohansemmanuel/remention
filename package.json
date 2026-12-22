@@ -21,7 +21,7 @@
     "start-emulators": "firebase emulators:start",
     "deploy:firestore-rules": "firebase deploy --only firestore:rules",
     "deploy:storage-rules": "firebase deploy --only storage:rules",
-    "prepare": "husky"
+    "prepare": "node .husky/install.mjs"
   },
   "dependencies": {
     "@ai-sdk/google": "^2.0.17",

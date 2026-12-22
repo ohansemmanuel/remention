@@ -14,6 +14,7 @@ import { UseFormReturnType } from '@mantine/form';
 import { IconArrowLeft, IconCheck, IconCrown, IconInfoCircle } from '@tabler/icons-react';
 
 import { LIST_VARIANT } from '@app/constants/motion';
+import { isBillingEnabled } from '@app/utils/isBillingEnabled';
 import { MotionBox } from '@app/ui-lib/components/MotionBox';
 import { MotionStack } from '@app/ui-lib/components/MotionStack';
 import { MentionPlatform } from '@app/domains/Mention/Mention.types/Mention';
@@ -85,8 +86,9 @@ export const PlatformsStep = ({ form, unavailablePlatforms, onNext, onPrevious }
         <Space h={4} />
 
         <Text size="sm" color="dimmed">
-          Only enable the platforms that matter to you. Fewer platforms means your credits go
-          further on conversations that matter
+          {isBillingEnabled()
+            ? 'Only enable the platforms that matter to you. Fewer platforms means your credits go further on conversations that matter'
+            : 'Only enable the platforms that matter to you, so your mentions stay focused on the conversations that matter'}
         </Text>
       </MotionBox>
 

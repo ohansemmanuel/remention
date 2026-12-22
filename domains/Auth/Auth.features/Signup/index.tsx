@@ -34,7 +34,7 @@ import {
 } from '../../Auth.utils/googleAuth';
 
 type Props = {
-  onSignup?: (user: User) => void;
+  onSignup?: (user: User) => void | Promise<void>;
   ltdPartner?: LTDPartner;
   onAccountExists?: () => void;
 };
@@ -117,7 +117,7 @@ export const Signup = ({ onSignup, ltdPartner, onAccountExists }: Props) => {
           redemptionCode: ltdPartner ? redemptionCodeValue : undefined,
         });
 
-        onSignup?.(user);
+        await onSignup?.(user);
       },
       onAccountExists: async ({ email, credential }) => {
         try {
@@ -187,8 +187,8 @@ export const Signup = ({ onSignup, ltdPartner, onAccountExists }: Props) => {
 
           const { user } = await signInWithEmailAndPassword(auth, values.email, values.password);
 
+          await onSignup?.(user);
           form.setFieldValue('isLoggingIn', false);
-          onSignup?.(user);
         } catch (error) {
           form.setFieldValue('isLoggingIn', false);
 

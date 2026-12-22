@@ -23,5 +23,11 @@ export type KeywordDTO = {
 
   creditLimitedPlatforms?: Record<string, boolean> | null;
 
+  /**
+   * HTTP status (401 or 403) of the AI provider rejecting the API key while
+   * rating this keyword's mentions. Cleared once rating works again
+   */
+  aiProviderErrorStatus?: number | null;
+
   status: 'active' | 'paused';
 };

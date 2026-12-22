@@ -29,6 +29,10 @@ import { WorkflowManagementService } from '@app/domains/Automations/Automation.s
 import { getMentionsSubsequentProcessingTime } from '@app/domains/Mention/Mention.utils/getMentionsSubsequentProcessingTime';
 import { enrichMentionsAgentWithCredits } from '@app/domains/Mention/Mention.enrichers/enrichMentionsAgentWithCredits';
 import { InsufficientCreditsError } from '@app/domains/Credits/Credits.errors/InsufficientCreditsError';
+import {
+  getAiProviderAuthErrorStatus,
+  getAiProviderAuthErrorMessage,
+} from '@app/utils/ai/aiProviderAuthError';
 
 import {
   SupportedEnrichmentPlatform,
@@ -58,6 +62,22 @@ type InvokeEnrichmentWorkflowOptions = {
     period?: number | `${bigint}s` | `${bigint}m` | `${bigint}h` | `${bigint}d`;
   };
   workflowRunId?: string;
+};
+
+type AiEnrichmentMeta = {
+  totalEnrichedMentions: number;
+  cleanEnrichedMentions: number;
+  platform: string;
+  keywordId: string;
+  relevanceCounts: Record<string, number>;
+  /**
+   * Rating skipped this cycle: not enough credits
+   */
+  creditLimited?: boolean;
+  /**
+   * Rating skipped this cycle: the AI provider rejected the API key (401 or 403)
+   */
+  aiProviderErrorStatus?: number;
 };
 
 export const maxDuration = 300; // 5 minutes
@@ -265,6 +285,26 @@ const processMentionsWorkflowHandler = async (context: WorkflowContext) => {
       'Fetch mentions'
     );
 
+    /**
+     * Skips rating for this cycle without failing the step: the workflow stores
+     * nothing, still schedules the next run, and rating resumes once the cause is fixed
+     */
+    const skipRatingThisCycle = async (
+      reason: Pick<AiEnrichmentMeta, 'creditLimited' | 'aiProviderErrorStatus'>
+    ) => {
+      const response = await handlePotentialLargeDataResponse([], 'Enrich mentions with AI');
+      const meta: AiEnrichmentMeta = {
+        totalEnrichedMentions: 0,
+        cleanEnrichedMentions: 0,
+        platform: payload.platform,
+        keywordId: payload.keywordId,
+        relevanceCounts: { high: 0, medium: 0, low: 0 },
+        ...reason,
+      };
+
+      return { ...response, meta };
+    };
+
     try {
       // Use credit-aware enrichment
       const enriched = await enrichMentionsAgentWithCredits({
@@ -299,17 +339,15 @@ const processMentionsWorkflowHandler = async (context: WorkflowContext) => {
         cleanEnrichedMentions,
         'Enrich mentions with AI'
       );
-
-      return {
-        ...response,
-        meta: {
-          totalEnrichedMentions: enriched.length,
-          cleanEnrichedMentions: cleanEnrichedMentions.length,
-          platform: payload.platform,
-          keywordId: payload.keywordId,
-          relevanceCounts,
-        },
+      const meta: AiEnrichmentMeta = {
+        totalEnrichedMentions: enriched.length,
+        cleanEnrichedMentions: cleanEnrichedMentions.length,
+        platform: payload.platform,
+        keywordId: payload.keywordId,
+        relevanceCounts,
       };
+
+      return { ...response, meta };
     } catch (error) {
       if (error instanceof InsufficientCreditsError) {
         logger.warn('Insufficient credits for mention enrichment — skipping this cycle', {
@@ -320,21 +358,22 @@ const processMentionsWorkflowHandler = async (context: WorkflowContext) => {
           creditsAvailable: error.creditsAvailable,
         });
 
-        // Return empty enriched mentions so the workflow continues
-        // through all remaining steps and still schedules the next run.
-        const response = await handlePotentialLargeDataResponse([], 'Enrich mentions with AI');
+        return skipRatingThisCycle({ creditLimited: true });
+      }
 
-        return {
-          ...response,
-          meta: {
-            totalEnrichedMentions: 0,
-            cleanEnrichedMentions: 0,
-            platform: payload.platform,
-            keywordId: payload.keywordId,
-            relevanceCounts: { high: 0, medium: 0, low: 0 },
-            creditLimited: true,
-          },
-        };
+      /**
+       * A rejected API key fails every retry the same way. Skip instead of failing
+       * the step, so QStash doesn't retry it and the keyword keeps its schedule
+       */
+      const aiProviderErrorStatus = getAiProviderAuthErrorStatus(error);
+
+      if (aiProviderErrorStatus) {
+        logger.error(getAiProviderAuthErrorMessage(aiProviderErrorStatus), {
+          keywordId: payload.keywordId,
+          platform: payload.platform,
+        });
+
+        return skipRatingThisCycle({ aiProviderErrorStatus });
       }
 
       throw error;
@@ -638,7 +677,14 @@ const processMentionsWorkflowHandler = async (context: WorkflowContext) => {
 
     const wasCreditLimited =
       fetchMentionsResponse.meta.limitedByCredits === true ||
-      (aiEnrichmentResponse.meta as { creditLimited?: boolean }).creditLimited === true;
+      aiEnrichmentResponse.meta.creditLimited === true;
+
+    // Shown on the mentions page while the AI provider rejects the API key
+    const aiProviderErrorStatus = aiEnrichmentResponse.meta.aiProviderErrorStatus ?? null;
+
+    if ((keyword.aiProviderErrorStatus ?? null) !== aiProviderErrorStatus) {
+      await KeywordService.updateKeywordFields(keyword.id, { aiProviderErrorStatus });
+    }
 
     // Update processing status
     switch (processingStatus.type) {

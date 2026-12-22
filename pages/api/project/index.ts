@@ -5,6 +5,7 @@ import { NextApiRequest, NextApiResponse } from 'next';
 
 import { rateLimit } from '@app/utils/rateLimit';
 import { responseTypes } from '@app/constants/server';
+import { isFeatureEnabled } from '@app/utils/features';
 import { MAX_KEYWORDS_PER_REQUEST } from '@app/constants/limits';
 import { assertNever } from '@app/utils/assertNever';
 import { runMiddleware } from '@app/utils/runMiddleware';
@@ -176,19 +177,22 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
                   log.warn('Failed to track first project creation:', activationError);
                 }
 
-                // Create first source using web-crawl workflow (fire-and-forget)
-                SourcesService.createWebsiteSource({
-                  links: [{ url: validatedData.url }],
-                  title: 'Website',
-                  description: `Auto-indexed content from ${validatedData.url}`,
-                  projectId: result.data.id,
-                  workspaceId: validatedData.workspaceId as WorkspaceId,
-                  userId,
-                  workflowType: 'crawl',
-                }).catch((sourceError) => {
-                  // Log error but don't fail project creation
-                  log.error('Failed to create first source for new project:', sourceError);
-                });
+                // Create first source using web-crawl workflow (fire-and-forget).
+                // Only when Website sources (Tavily + Upstash Vector) is configured
+                if (isFeatureEnabled('websiteSources')) {
+                  SourcesService.createWebsiteSource({
+                    links: [{ url: validatedData.url }],
+                    title: 'Website',
+                    description: `Auto-indexed content from ${validatedData.url}`,
+                    projectId: result.data.id,
+                    workspaceId: validatedData.workspaceId as WorkspaceId,
+                    userId,
+                    workflowType: 'crawl',
+                  }).catch((sourceError) => {
+                    // Log error but don't fail project creation
+                    log.error('Failed to create first source for new project:', sourceError);
+                  });
+                }
 
                 return res.status(201).json({
                   type: responseTypes.SUCCESS,

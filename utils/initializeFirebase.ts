@@ -1,8 +1,6 @@
 import { getAnalytics } from 'firebase/analytics';
 import { initializeApp, getApps } from 'firebase/app';
 import { connectAuthEmulator, getAuth } from 'firebase/auth';
-import { getStorage, connectStorageEmulator } from 'firebase/storage';
-import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
 import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 
 import { isBrowserLocalEnv } from './isBrowserLocalEnv';
@@ -25,14 +23,14 @@ export const initializeFirebase = () => {
 
   if (apps.length === 0) {
     const app = initializeApp(firebaseConfig);
-    const database = getFirestore(app);
-    const storage = getStorage(app);
     const auth = getAuth(app);
 
+    /**
+     * The browser only uses Firebase Auth. Firestore and Storage are read and written
+     * server-side with the Admin SDK, which reads FIRESTORE_EMULATOR_HOST itself
+     */
     if (isBrowserLocalEnv()) {
       connectAuthEmulator(auth, `http://${process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST}`);
-      connectFirestoreEmulator(database, 'localhost', 8081);
-      connectStorageEmulator(storage, 'localhost', 9198);
     }
 
     if (!isClientSide()) {

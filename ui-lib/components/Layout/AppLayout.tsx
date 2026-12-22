@@ -32,6 +32,7 @@ import { CRISP_WEBSITE_ID } from '@app/constants/publicTokens';
 import { UserId } from '@app/domains/User/User.types/UserId';
 import { Project } from '@app/domains/Project/Project.types/Project';
 import { Workspace } from '@app/domains/Workspace/Workspace.types/Workspace';
+import { signOutAndClearSession } from '@app/domains/Auth/Auth.utils/session';
 import { CheckoutLinksProvider } from '@app/ui-lib/contexts/CheckoutLinksContext';
 import { AppProvider } from '@app/ui-lib/contexts/AppContext';
 import { UserProfileButton } from '@app/domains/User/User.components/UserProfileButton';
@@ -104,14 +105,13 @@ export const AppLayout = ({
     switch (msg.type) {
       case 'logout_clicked': {
         /**
-         * After the client sign out here,
-         * the redirect to the login page happens server-side
-         * in the relevant page via whenUnauthed or whenUnauthedAfterInit
+         * Signs out of Firebase, clears the session cookie and per-user browser
+         * state, then fully reloads the login page so nothing from this account
+         * stays in memory for the next person using the browser
          */
-
         setAuthState({ type: 'logged_out' });
         setTimeout(() => {
-          auth.signOut();
+          signOutAndClearSession();
         }, 300);
 
         return;

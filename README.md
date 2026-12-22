@@ -62,7 +62,9 @@ Every paid service bills you directly. Some optional features (X and LinkedIn da
 
 ## Quick start
 
-Follow the step-by-step guide in [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md). In short:
+Follow the step-by-step guide in [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md). To try it on your machine first, without deploying or creating a Firebase project, see [Local development](docs/SELF_HOSTING.md#16-local-development): it runs on the Firebase emulators and a local QStash server, and still needs an Upstash Redis database, an Exa key and a Gemini key.
+
+To deploy it, in short:
 
 1. Create a Firebase project, an Upstash account, an Exa key and a Gemini key.
 2. Copy `.env.example` to `.env.local` and fill in the "Core" section.

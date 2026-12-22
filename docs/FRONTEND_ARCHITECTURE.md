@@ -85,6 +85,7 @@ export default withUser<PageProps>({
 3. **Parallel fetches** — use `Promise.all()` when fetching multiple independent resources.
 4. **Page components** — the page component itself should be a thin wrapper that passes SSR props to a feature component.
 5. **Check access before returning data** — a slug in the URL proves nothing. Before returning a workspace's or project's data, check the signed-in user is a member with access to it (see the project pages under `pages/[workspace]/[project]/`) and redirect to `ROUTES.notFound` otherwise.
+6. **Signing in and out** — after signing a user in on the client, `await createServerSession(user)` before navigating to an authed page, or its `getServerSideProps` runs before the session cookie exists and bounces to `/login`. Sign out with `signOutAndClearSession()`, which clears the cookie and per-user browser state and fully reloads `/login` (both in `domains/Auth/Auth.utils/session.ts`). `next.config.js` aliases `firebase/app` and `firebase/auth` so the browser has one Firebase client; keep it, or next-firebase-auth gets its own copy that drifts from the app's.
 
 ### Home page
 

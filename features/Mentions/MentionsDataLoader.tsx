@@ -28,7 +28,9 @@ import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { InfoCircle, LockOpen, AdjustmentsHorizontal, Pencil } from 'tabler-icons-react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from 'react-query';
 
+import { SUPPORT_EMAIL } from '@app/constants/app';
 import { URL_PARAMS } from '@app/constants/routes';
+import { CRISP_WEBSITE_ID } from '@app/constants/publicTokens';
 import { Item } from '@app/ui-lib/components/Item';
 import { Popup } from '@app/ui-lib/components/Popup';
 import { FadeIn } from '@app/ui-lib/components/FadeIn';
@@ -72,6 +74,7 @@ import { platforms } from '../../domains/Mention/Mention.constants/platforms';
 
 import { Msg, Tab } from './types';
 import { MentionGroup } from './MentionGroup';
+import { AiProviderErrorAlert } from './AiProviderErrorAlert';
 import { MentionDetails } from './MentionDetails';
 import { LoadingMentionQuestions } from './LoadingMentionQuestions';
 import { MultiSelector } from './MultiSelector';
@@ -374,11 +377,19 @@ export const MentionsDataLoader = ({ onMsg, activeTab, projects, workspace }: Pr
     setIsLearnMorePopupOpen(true);
   };
 
+  // Crisp chat when configured, otherwise the support email; hidden when neither is set
   const handleContactUsClick = () => {
-    if (typeof window !== 'undefined' && window.$crisp) {
+    if (CRISP_WEBSITE_ID && typeof window !== 'undefined' && window.$crisp) {
       window.$crisp.push(['do', 'chat:open']);
+      return;
+    }
+
+    if (SUPPORT_EMAIL) {
+      window.location.href = `mailto:${SUPPORT_EMAIL}`;
     }
   };
+
+  const hasSupportChannel = Boolean(CRISP_WEBSITE_ID || SUPPORT_EMAIL);
 
   // Add ref for intersection observer
   const loadMoreRef = useRef<HTMLDivElement>(null);
@@ -778,6 +789,8 @@ export const MentionsDataLoader = ({ onMsg, activeTab, projects, workspace }: Pr
 
       <Container size={largeScreen ? 'md' : 'sm'}>
         <Stack spacing="xl" key={activeTab.type}>
+          <AiProviderErrorAlert keywords={projectKeywordsQuery.data} />
+
           {(() => {
             switch (query.status) {
               case 'loading':
@@ -961,7 +974,7 @@ export const MentionsDataLoader = ({ onMsg, activeTab, projects, workspace }: Pr
                           mentions={enrichedMentions}
                           handleMentionClick={handleMentionClick}
                           onLearnMoreClick={handleLearnMoreClick}
-                          onContactUsClick={handleContactUsClick}
+                          onContactUsClick={hasSupportChannel ? handleContactUsClick : undefined}
                           onMarkAsRead={markMentionAsRead}
                           isMarkingAsRead={isMarkingAsRead}
                         />

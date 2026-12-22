@@ -62,6 +62,17 @@ export const storePendingGoogleCredential = async ({
   } catch {}
 };
 
+/**
+ * Drops a Google credential stored for account linking (e.g. on sign-out)
+ */
+export const clearPendingGoogleCredential = () => {
+  try {
+    window.sessionStorage.removeItem(pendingCredentialStorageKey);
+  } catch {
+    // Storage unavailable: nothing was stored
+  }
+};
+
 export const consumePendingGoogleCredential = async (
   email?: string
 ): Promise<PendingGoogleCredential | null> => {

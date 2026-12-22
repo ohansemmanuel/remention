@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { useState } from 'react';
+import { User } from 'firebase/auth';
 import { motion } from 'framer-motion';
 import { useRouter } from 'next/router';
 import { Box, Space, SegmentedControl, Center, Title, Text, Group } from '@mantine/core';
@@ -11,10 +12,24 @@ import { LTD_PARTNERS } from '@app/constants/ltdPartners';
 import { ROUTES, URL_PARAMS } from '@app/constants/routes';
 import { Login } from '@app/domains/Auth/Auth.features/Login';
 import { Signup } from '@app/domains/Auth/Auth.features/Signup';
+import { createServerSession } from '@app/domains/Auth/Auth.utils/session';
 
+/**
+ * Waits for the session cookie before opening onboarding. Without it, onboarding's
+ * server-side auth check runs before the cookie exists and bounces to the login page
+ */
 const useNavigateToOnboarding = () => {
   const router = useRouter();
-  return () => router.push(ROUTES.onboarding);
+
+  return async (user: User) => {
+    try {
+      await createServerSession(user);
+    } catch {
+      // Navigate anyway: next-firebase-auth also calls the login endpoint and redirects
+    }
+
+    await router.push(ROUTES.onboarding);
+  };
 };
 
 type Variant = 'log_in' | 'sign_up';
@@ -103,7 +118,7 @@ export const AuthPage = ({ variant }: { variant: Variant }) => {
                     <Signup
                       ltdPartner={isRockethubSignup ? LTD_PARTNERS.ROCKETHUB : undefined}
                       onAccountExists={() => setActiveFeature('log_in')}
-                      onSignup={() => navigateToOnboarding()}
+                      onSignup={navigateToOnboarding}
                     />
 
                     <Space h="xl" />

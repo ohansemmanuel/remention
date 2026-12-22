@@ -21,7 +21,7 @@ Plan on about an hour for the first setup.
 13. [Optional features](#13-optional-features)
 14. [Instance settings](#14-instance-settings) (including [Limits](#limits) and [What it costs](#what-it-costs-and-cost-settings))
 15. [Admin scripts](#15-admin-scripts)
-16. [Local development](#16-local-development)
+16. [Local development](#16-local-development) (including [Try it locally without a Firebase project](#try-it-locally-without-a-firebase-project))
 17. [Updating your instance](#17-updating-your-instance)
 18. [Security notes](#18-security-notes)
 19. [Troubleshooting](#19-troubleshooting)
@@ -53,7 +53,7 @@ You need:
 
 - **Node.js 24.** `package.json` pins `"node": "24.x"`, and Vercel uses that version. Check with `node -v`.
 - **npm.** The repository has a `package-lock.json` and no other lockfile. Use npm.
-- **The Firebase CLI**, to deploy the Firestore rules and to run the emulators locally. It is not a project dependency, so install it globally and log in:
+- **The Firebase CLI**, to deploy the Firestore rules and to run the emulators locally. It is not a project dependency, so install it globally and log in (to only [try the app locally without a Firebase project](#try-it-locally-without-a-firebase-project), you can skip `firebase login`):
 
   ```bash
   npm install -g firebase-tools
@@ -67,6 +67,8 @@ You need:
 **Costs.** Firebase's free Spark plan includes Authentication and Firestore, which is all the app uses, so you can start on it. Firestore's free tier has daily read and write quotas; if you hit them, requests fail until the next day, and you'll need the pay-as-you-go Blaze plan. Exa, Gemini and Upstash all have free tiers but bill by usage above them, and every keyword search uses Exa and Gemini. Set budget alerts in each dashboard. See [What it costs](#what-it-costs-and-cost-settings) for approximate per-keyword figures and the settings that lower them.
 
 ## 3. Get the code
+
+> **Only want to try it locally?** Do sections 3, 5 (Redis only: locally, a QStash development server replaces QStash), 6, 7 and 8, then jump to [Local development](#16-local-development). Skip sections 9 to 11 (deploying), and skip section 4 too if you follow [Try it locally without a Firebase project](#try-it-locally-without-a-firebase-project).
 
 1. Fork or copy [this repository](https://github.com/ohansemmanuel/remention) to your own GitHub account, then clone it:
 
@@ -327,7 +329,7 @@ Pay attention to:
 ### Things that are decided at build time
 
 - **The core variables must be present during the build, not only at runtime.** `next build` loads pages to collect their data, and some of them initialise Firebase (the `NEXT_PUBLIC_FIREBASE_*` client config and the admin service account, whose private key must be a valid JSON string) and Upstash Redis (`UPSTASH_REDIS_REST_URL`) while doing so. If they are missing, the build fails, typically with `UPSTASH_REDIS_REST_URL is not defined in environment variables` or a `JSON.parse` error on the private key. Nothing is contacted during the build, so placeholder values are enough for a build-only check (CI, a Docker image); the real values are needed at runtime. On Vercel, variables set for an environment are available to its builds, so adding them before the first deploy is enough.
-- The build may print `Failed to patch lockfile ... reading 'os'`. It's harmless: Next.js tries to look up its SWC packages in the npm registry and the build continues.
+- The build and `npm run dev` may print `Failed to patch lockfile ... reading 'os'`. It's harmless: Next.js tries to look up its SWC packages in the npm registry and carries on. Set `NEXT_IGNORE_INCORRECT_LOCKFILE=1` to skip the lookup.
 - **Every `NEXT_PUBLIC_*` variable is copied into the code at build time.** After changing one (app URL, OAuth client IDs, redirect URIs, app name, landing page, analytics keys), redeploy.
 - **`BILLING_ENABLED` is also fixed at build time** (`next.config.js` inlines it). Changing it requires a rebuild.
 
@@ -736,13 +738,42 @@ To re-run an automation's workflow (for example after a failed run), signed-in u
 Local development runs the app against the **Firebase emulators**, never against your real database. Two guards enforce this:
 
 - In development mode (`npm run dev`), every authenticated API route answers `401` unless `FIRESTORE_EMULATOR_HOST` is set, and the server logs `Please do not call the production database. Set up your local emulator.` (`middleware/validateSecretRequest.ts`).
-- On `localhost`, the browser always connects to the Auth, Firestore and Storage emulators (`utils/initializeFirebase.ts`).
+- On `localhost`, the browser connects to the Auth emulator at `NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST` (`utils/initializeFirebase.ts`). The browser only uses Firebase Auth; Firestore is used from the server, through `FIRESTORE_EMULATOR_HOST`.
 
-Upstash, Exa and Gemini have no emulators: local development uses real accounts. Use a separate Upstash Redis database for development.
+Upstash Redis, Exa and Gemini have no emulators: local development uses real accounts. Use a separate Upstash Redis database for development. QStash has a local development server (below).
+
+The startup summary described in [Check that it works](#11-check-that-it-works) prints in the `npm run dev` terminal.
+
+### Try it locally without a Firebase project
+
+The emulators don't need a real Firebase project. With a project ID that starts with `demo-`, the Firebase CLI runs them without `firebase login` and never contacts a real project. You can skip [section 4](#4-create-the-firebase-project).
+
+1. In `.env.local`, set the Firebase variables of the Core section to placeholders:
+
+   ```bash
+   NEXT_PUBLIC_FIREBASE_API_KEY=demo-api-key
+   NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=demo-remention.firebaseapp.com
+   NEXT_PUBLIC_FIREBASE_PROJECT_ID=demo-remention
+   NEXT_PUBLIC_FIREBASE_APP_ID=1:000000000000:web:0000000000000000
+   NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=000000000000
+   FIREBASE_SERVICE_ACCOUNT_CLIENT_EMAIL=fake@demo-remention.iam.gserviceaccount.com
+   ```
+
+2. The admin SDK still needs a private key in the right format, but the emulators never check it. Generate a throwaway key; this command writes it into the `FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY=` line of `.env.local` (run it from the repository root):
+
+   ```bash
+   node -e "const fs=require('fs');const {generateKeyPairSync}=require('crypto');const {privateKey}=generateKeyPairSync('rsa',{modulusLength:2048});const line=\"FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY='\"+JSON.stringify(privateKey.export({type:'pkcs8',format:'pem'}))+\"'\";const env=fs.readFileSync('.env.local','utf8');fs.writeFileSync('.env.local',env.replace(/^FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY=.*$/m,()=>line))"
+   ```
+
+3. Fill in the cookie secrets ([Cookie secrets](#cookie-secrets)), Upstash Redis, Exa and Gemini as usual, then follow the steps below. In [Run](#3-run), start the emulators with the demo project instead of `npm run start-emulators`:
+
+   ```bash
+   firebase emulators:start --project demo-remention
+   ```
 
 ### 1. Environment
 
-Your `.env.local` from the steps above already has the Firebase project, service account and API keys (the admin SDK still initialises with the service account, even with emulators). Add the emulator hosts (ports from `firebase.json`):
+Fill in the emulator lines at the bottom of `.env.local` (the "Development and emulators" section; `NEXT_PUBLIC_APP_URL` is at the top). They are already in the file, so don't add them again, or the keys are duplicated. The ports come from `firebase.json`:
 
 ```bash
 NEXT_PUBLIC_APP_URL=http://localhost:3000
@@ -751,15 +782,19 @@ NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST=localhost:9098
 FIRESTORE_EMULATOR_HOST=localhost:8081
 ```
 
+If you change the emulator ports in `firebase.json`, update these three variables to match. No other port is hard-coded. With a real Firebase project, the admin SDK still initialises with your service account, even with emulators.
+
 ### 2. Background jobs: the local QStash server
 
 Every background job goes through QStash, and QStash can't reach `localhost`. Run the QStash development server, which the app talks to when `QSTASH_URL` is set:
 
 ```bash
-npx @upstash/qstash-cli dev
+npx @upstash/qstash-cli dev -log-port 8082
 ```
 
-It prints a URL (by default `http://127.0.0.1:8080`), a token and two signing keys. Put them in `.env.local`:
+`-log-port 8082` matters: the server also starts a log server on the port after its own (8081 by default), which is the Firestore emulator's port. Without the flag, whichever of the two starts second fails.
+
+It prints a URL (by default `http://127.0.0.1:8080`), a token and two signing keys. In `.env.local`, fill in `QSTASH_URL` at the bottom and the three QStash values in Core:
 
 ```bash
 QSTASH_URL=http://127.0.0.1:8080
@@ -767,6 +802,8 @@ QSTASH_TOKEN=<token printed by the dev server>
 QSTASH_CURRENT_SIGNING_KEY=<printed>
 QSTASH_NEXT_SIGNING_KEY=<printed>
 ```
+
+Keep `QSTASH_URL` exactly as printed (`127.0.0.1` is fine there). Only the app's own address needs to be `localhost` (see the note on redirect URIs below).
 
 Alternative: expose `localhost:3000` with a tunnel (for example `cloudflared` or `ngrok`), set `NEXT_PUBLIC_APP_URL` to the tunnel URL, and use your real QStash credentials with `QSTASH_URL` empty.
 
@@ -779,11 +816,12 @@ Start three processes in separate terminals:
 ```bash
 # Terminal 1: Firebase emulators (Auth 9098, Firestore 8081, Storage 9198, UI 4001)
 npm run start-emulators
+# Without a Firebase project: firebase emulators:start --project demo-remention
 ```
 
 ```bash
 # Terminal 2: local QStash
-npx @upstash/qstash-cli dev
+npx @upstash/qstash-cli dev -log-port 8082
 ```
 
 ```bash
@@ -864,9 +902,17 @@ Self-hosted workspaces have [limits](#limits). Raise the variable the message na
 
 On `localhost` the browser always connects to the Auth emulator. Start it with `npm run start-emulators` and set `NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST` and `FIREBASE_AUTH_EMULATOR_HOST`.
 
+#### Signing in works, but every page sends you back to the login page
+
+The session cookie is `Secure`, so the browser only keeps it over HTTPS. `http://localhost` is the exception browsers make for local development; any other plain-HTTP address (a LAN IP, a custom local hostname) loses the cookie. Serve the app over HTTPS, or use `http://localhost` locally.
+
 #### Google sign-in fails with `auth/unauthorized-domain`
 
 Add your domain in Firebase console > Authentication > Settings > Authorized domains.
+
+#### The mentions page says "Mentions can't be rated right now"
+
+Gemini answered `401` or `403`: the API key is wrong, revoked, or the Gemini API is disabled for its Google project. The server log names the variable to check (`GEMINI_API_KEY`, or `GOOGLE_GENERATIVE_AI_API_KEY`). Mentions are still searched but not saved until the key works; the next scheduled fetch picks up automatically after you fix it and redeploy. Onboarding shows "No keyword suggestions" for the same reason.
 
 #### No mentions appear
 

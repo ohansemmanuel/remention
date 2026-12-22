@@ -1,3 +1,4 @@
+import { Logger } from 'tslog';
 import { firestore } from 'firebase-admin';
 
 import { exa } from '@app/utils/exa';
@@ -10,6 +11,10 @@ import { WorkspaceId } from '@app/domains/Workspace/Workspace.types/WorkspaceId'
 
 import { KeywordService } from '@app/domains/Keyword/Keyword.service';
 import { initializeFirebaseAdmin } from '@app/utils/initializeFirebaseAdmin';
+import {
+  getAiProviderAuthErrorStatus,
+  getAiProviderAuthErrorMessage,
+} from '@app/utils/ai/aiProviderAuthError';
 import { WorkspaceDTO } from '@app/domains/Workspace/Workspace.types/WorkspaceDTO';
 import { WorkspaceUsageService } from '@app/domains/Workspace/Workspace.service/WorkspaceUsageService';
 import { WorkspaceMemberService } from '@app/domains/Workspace/Workspace.service/WorkspaceMemberService';
@@ -19,11 +24,14 @@ import { ProjectId } from '../Project.types/ProjectId';
 import { ProjectDTO } from '../Project.types/ProjectDTO';
 import { createProjectId } from '../Project.utils/createProjectId';
 import { mapProjectDTOToProject } from '../Project.utils/mapProjectDTOToProject';
+import { getKeywordSuggestionError } from '../Project.utils/getKeywordSuggestionError';
 
 import { suggestProjectKeywords } from './suggestProjectKeywords';
 import { cleanProjectDescription } from './cleanProjectDescription';
 
 initializeFirebaseAdmin();
+
+const log = new Logger({ name: 'project-service' });
 
 type CreateNewProjectParams = {
   name: string;
@@ -299,6 +307,16 @@ export class ProjectService {
       console.error('Failed to clean project description:', cleanDescriptionResult.reason);
     }
 
+    const aiProviderErrorStatus = [cleanDescriptionResult, keywordsResult]
+      .map((result) =>
+        result.status === 'rejected' ? getAiProviderAuthErrorStatus(result.reason) : undefined
+      )
+      .find((statusCode) => statusCode !== undefined);
+
+    if (aiProviderErrorStatus) {
+      log.error(getAiProviderAuthErrorMessage(aiProviderErrorStatus));
+    }
+
     let keywords: {
       value: string;
       query: string;
@@ -315,6 +333,10 @@ export class ProjectService {
       ...metadata,
       keywords,
       description: cleanedDescription,
+      /**
+       * Onboarding tells the user to add keywords themselves
+       */
+      keywordSuggestionError: getKeywordSuggestionError(keywordsResult, aiProviderErrorStatus),
     };
   }
 

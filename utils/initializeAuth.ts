@@ -1,5 +1,6 @@
 import { init } from 'next-firebase-auth';
-import { isBrowserLocalEnv } from './isBrowserLocalEnv';
+
+import { AUTH_API_ROUTES, ROUTES } from '@app/constants/routes';
 
 /**
  * @see https://github.com/gladly-team/next-firebase-auth#config
@@ -9,10 +10,10 @@ import { isBrowserLocalEnv } from './isBrowserLocalEnv';
  */
 export const initializeAuth = () => {
   init({
-    appPageURL: '/onboarding',
-    authPageURL: '/login',
-    loginAPIEndpoint: '/api/login',
-    logoutAPIEndpoint: '/api/logout',
+    appPageURL: ROUTES.onboarding,
+    authPageURL: ROUTES.login,
+    loginAPIEndpoint: AUTH_API_ROUTES.login,
+    logoutAPIEndpoint: AUTH_API_ROUTES.logout,
     firebaseAuthEmulatorHost: process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST,
     firebaseAdminInitConfig: {
       credential: {
@@ -42,8 +43,13 @@ export const initializeAuth = () => {
       overwrite: true,
       path: '/',
       sameSite: 'strict',
-      // this to false in local (non-HTTPS) development
-      secure: isBrowserLocalEnv() ? false : true,
+      /**
+       * Always Secure (the cookie is set server-side, by `/api/login`).
+       * Browsers accept Secure cookies from http://localhost, so local development
+       * works; on any other plain-HTTP host the browser drops the cookie, so serve
+       * the app over HTTPS
+       */
+      secure: true,
       signed: true,
     },
   });

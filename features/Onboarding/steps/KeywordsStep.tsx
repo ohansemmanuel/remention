@@ -1,11 +1,12 @@
 import { UseFormReturnType } from '@mantine/form';
 import { IconArrowLeft } from '@tabler/icons-react';
-import { ActionIcon, Box, Button, Space, Text, Title } from '@mantine/core';
+import { ActionIcon, Alert, Box, Button, Space, Text, Title } from '@mantine/core';
 
 import { LIST_VARIANT } from '@app/constants/motion';
 import { MotionBox } from '@app/ui-lib/components/MotionBox';
 import { MotionStack } from '@app/ui-lib/components/MotionStack';
 import { KeywordAccordion } from '@app/domains/Keyword/Keword.components/KeywordAccordion';
+import { KeywordSuggestionError } from '@app/domains/Project/Project.types/KeywordSuggestionError';
 
 import type { OnboardingFormValues, OnboardingKeyword } from '../types';
 
@@ -14,6 +15,7 @@ type Props = {
   maxKeywords: number;
   subscriptionTier?: string;
   suggestedKeywords: OnboardingKeyword[];
+  keywordSuggestionError: KeywordSuggestionError;
   onNext: () => void;
   onPrevious: () => void;
 };
@@ -23,6 +25,7 @@ export const KeywordsStep = ({
   maxKeywords,
   subscriptionTier,
   suggestedKeywords,
+  keywordSuggestionError,
   onNext,
   onPrevious,
 }: Props) => {
@@ -111,6 +114,16 @@ export const KeywordsStep = ({
           error={form.errors.keywords as string | null}
         />
       </MotionBox>
+
+      {keywordSuggestionError && (
+        <MotionBox variants={LIST_VARIANT.child}>
+          <Alert color="yellow" title="No keyword suggestions">
+            {keywordSuggestionError === 'ai_provider_auth'
+              ? 'The AI provider rejected the API key, so we couldn’t suggest keywords. Add your own above. Whoever runs this instance should check GEMINI_API_KEY.'
+              : 'We couldn’t suggest keywords this time. Add your own above.'}
+          </Alert>
+        </MotionBox>
+      )}
 
       {unusedSuggestions.length > 0 && (
         <MotionBox variants={LIST_VARIANT.child}>

@@ -303,7 +303,7 @@ export class KeywordService {
    */
   public static async updateKeywordFields(
     keywordId: KeywordId,
-    updateFields: Partial<Pick<KeywordDTO, 'agentsAtWork' | 'status'>>
+    updateFields: Partial<Pick<KeywordDTO, 'agentsAtWork' | 'status' | 'aiProviderErrorStatus'>>
   ) {
     const docRef = this.collection.doc(keywordId);
     const doc = await docRef.get();

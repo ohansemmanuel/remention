@@ -4,6 +4,7 @@ import { showNotification } from '@mantine/notifications';
 import { Button, Stack, Title } from '@mantine/core';
 
 import { Item } from '@app/ui-lib/components/Item';
+import { isBillingEnabled } from '@app/utils/isBillingEnabled';
 import { ItemGroup } from '@app/ui-lib/components/ItemGroup';
 import { Workspace } from '@app/domains/Workspace/Workspace.types/Workspace';
 import { MentionPlatform } from '@app/domains/Mention/Mention.types/Mention';
@@ -17,6 +18,17 @@ type Props = {
   workspaceId: Workspace['id'];
   disabledByPlan: string[]; // platform ids unavailable due to plan
   initiallyDisabled: MentionPlatform[]; // user-disabled platforms
+};
+
+/**
+ * Plans only exist when billing is on
+ */
+const getAvailabilityLabel = (isUnavailable: boolean) => {
+  if (!isBillingEnabled()) {
+    return isUnavailable ? 'Unavailable on this instance' : 'Available on this instance';
+  }
+
+  return isUnavailable ? 'Unavailable on your current plan' : 'Included in your current plan';
 };
 
 export const MentionsPlatformSelector = ({
@@ -139,9 +151,7 @@ export const MentionsPlatformSelector = ({
                       );
                     }
 
-                    return isUnavailable
-                      ? 'Unavailable on your current plan'
-                      : 'Included in your current plan';
+                    return getAvailabilityLabel(isUnavailable);
                   })()}
                 </Item.Description>
               </Item.Content>

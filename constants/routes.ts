@@ -39,3 +39,11 @@ export const ROUTES = {
   newAutomation: '/:workspace/:project/automations/new',
   editAutomation: '/:workspace/:project/automations/:automationId',
 } as const;
+
+/**
+ * next-firebase-auth endpoints that set and clear the server session cookie
+ */
+export const AUTH_API_ROUTES = {
+  login: '/api/login',
+  logout: '/api/logout',
+} as const;

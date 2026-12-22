@@ -338,6 +338,7 @@ export const Onboarding = ({ workspace, workspaceUsage, subscriptionTier }: Prop
             maxKeywords={workspaceUsage.maxKeywords}
             subscriptionTier={subscriptionTier}
             suggestedKeywords={suggestedKeywords}
+            keywordSuggestionError={metadataQuery.data?.data.keywordSuggestionError ?? null}
             onNext={goNext}
             onPrevious={goPrevious}
           />

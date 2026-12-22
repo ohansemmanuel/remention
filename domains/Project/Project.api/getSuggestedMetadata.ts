@@ -2,6 +2,8 @@ import axios from 'axios';
 import { getAuth } from 'firebase/auth';
 import { QUERY_KEYS } from '@app/constants/queryKeys';
 
+import { KeywordSuggestionError } from '../Project.types/KeywordSuggestionError';
+
 type SuggestedKeyword = {
   query?: string;
   value?: string;
@@ -15,6 +17,7 @@ export type SuggestedMetadataResponse = {
     description: string;
     image: string | null;
     keywords: SuggestedKeyword[];
+    keywordSuggestionError?: KeywordSuggestionError;
   };
 };
 

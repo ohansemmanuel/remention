@@ -1,10 +1,8 @@
 import { useState } from 'react';
-import { getAuth } from 'firebase/auth';
-import { useRouter } from 'next/router';
 import { Box, Center, Space, Stack, Text, Title } from '@mantine/core';
 
-import { ROUTES } from '@app/constants/routes';
 import { Layout } from '@app/ui-lib/components/Layout';
+import { signOutAndClearSession } from '@app/domains/Auth/Auth.utils/session';
 import { RiveEmptyState } from '@app/ui-lib/components/Rive/RiveEmptyState';
 import { TranslucentButton } from '@app/ui-lib/components/TranslucentButton';
 
@@ -14,13 +12,11 @@ import { TranslucentButton } from '@app/ui-lib/components/TranslucentButton';
  * being set up. `/onboarding` sends such users to `/`, so this page must not redirect.
  */
 export const NoWorkspace = () => {
-  const router = useRouter();
   const [isSigningOut, setIsSigningOut] = useState(false);
 
   const handleSignOut = async () => {
     setIsSigningOut(true);
-    await getAuth().signOut();
-    router.push(ROUTES.login);
+    await signOutAndClearSession();
   };
 
   return (

@@ -17,7 +17,10 @@ type Props = {
   mentions: EnrichedMention[];
   handleMentionClick: (payload: { mention: Mention }) => void;
   onLearnMoreClick: () => void;
-  onContactUsClick: () => void;
+  /**
+   * Omitted when the instance has no support channel (Crisp or support email)
+   */
+  onContactUsClick?: () => void;
   onMarkAsRead?: (mention: Mention) => void;
   isMarkingAsRead?: boolean;
 };
@@ -27,7 +30,7 @@ const BackgroundProcessingEmptyState = ({
   onContactUsClick,
 }: {
   onLearnMoreClick: () => void;
-  onContactUsClick: () => void;
+  onContactUsClick?: () => void;
 }) => {
   const theme = useMantineTheme();
 
@@ -47,17 +50,21 @@ const BackgroundProcessingEmptyState = ({
             Learn more
           </TextButton>
 
-          <Text size="xs" color="dimmed">
-            or
-          </Text>
+          {onContactUsClick && (
+            <>
+              <Text size="xs" color="dimmed">
+                or
+              </Text>
 
-          <TextButton size="xs" onClick={onContactUsClick}>
-            Contact us
-          </TextButton>
+              <TextButton size="xs" onClick={onContactUsClick}>
+                Contact us
+              </TextButton>
 
-          <Text size="xs" color="dimmed">
-            If you suspect there&apos;s a problem
-          </Text>
+              <Text size="xs" color="dimmed">
+                If you suspect there&apos;s a problem
+              </Text>
+            </>
+          )}
         </Group>
       </Stack>
     </Center>

@@ -1,6 +1,10 @@
+const path = require('path');
+
 const withBundleAnalyzer = require('@next/bundle-analyzer')({
   enabled: process.env.ANALYZE === 'true',
 });
+
+const firebaseDir = path.dirname(require.resolve('firebase/package.json'));
 
 module.exports = withBundleAnalyzer({
   transpilePackages: ['react-tweet', 'react-bluesky-embed'],
@@ -19,6 +23,25 @@ module.exports = withBundleAnalyzer({
   },
   eslint: {
     ignoreDuringBuilds: true,
+  },
+  webpack: (config, { isServer }) => {
+    if (!isServer) {
+      /**
+       * One Firebase client in the browser. next-firebase-auth `require`s firebase/app and
+       * firebase/auth, while the app `import`s them, so webpack would bundle both the CommonJS
+       * and the ESM builds: two Firebase apps with two Auth instances that only sync through
+       * IndexedDB. Sign-in, sign-out and the session cookie (set from next-firebase-auth's
+       * instance) then drift apart, e.g. redirect loops after sign-up or a previous user's
+       * session coming back after logout. Point both at the ESM build.
+       */
+      config.resolve.alias = {
+        ...config.resolve.alias,
+        'firebase/app$': path.join(firebaseDir, 'app/dist/esm/index.esm.js'),
+        'firebase/auth$': path.join(firebaseDir, 'auth/dist/esm/index.esm.js'),
+      };
+    }
+
+    return config;
   },
   images: {
     /**
